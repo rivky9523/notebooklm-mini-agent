@@ -1,140 +1,146 @@
-# ⛓️‍💥 NotebookLM בקטנה — Source Collection Agent
+# NotebookLM Mini - Source Collection Agent
 
-חיקוי לשלב **איסוף המידע** של [NotebookLM](https://notebooklm.google.com/): המשתמש
-נותן נושא, ו‑Agent (הבנוי ב‑LangChain) מריץ חיפושים באינטרנט דרך **Tavily**, מקבץ
-מקורות, **עוצר ומבקש מהמשתמש לאשר אילו מקורות לשמור** (Human‑in‑the‑Loop), ולסיום
-כותב סיכום ראשוני המבוסס רק על המקורות שאושרו.
+A small clone of the *information collection* stage of
+[NotebookLM](https://notebooklm.google.com/): the user provides a topic, and a
+LangChain agent runs web searches through **Tavily**, gathers candidate sources,
+**pauses and asks the user to approve which sources to keep** (Human-in-the-Loop),
+and finally writes an initial summary grounded only in the approved sources.
 
-## 🎯 מה הפרויקט ממחיש
+## What this project demonstrates
 
-- בניית Agent עם `create_agent` של **LangChain**
-- חיבור מנוע החיפוש **Tavily** ככלי (`TavilySearch`)
-- **Human‑in‑the‑Loop** עם `HumanInTheLoopMiddleware`
-- ניהול זיכרון / המשך אחרי עצירה עם **Checkpointer** (`InMemorySaver`)
-- **UI** ב‑Streamlit לבחירת המקורות
+- Building an agent with LangChain's `create_agent`
+- Connecting the Tavily search engine as a tool (`TavilySearch`)
+- Human-in-the-Loop with `HumanInTheLoopMiddleware`
+- Memory / resume-after-interrupt with a Checkpointer (`InMemorySaver`)
+- A Streamlit UI for reviewing and selecting the sources
 
-## 🧩 שלבי הזרימה
+## Flow
 
 ```
-נושא מהמשתמש
-   │
-   ▼
-🔎 tavily_search  ← ה‑Agent מריץ כמה שאילתות חיפוש
-   │
-   ▼
-🧑‍⚖️ submit_sources  ← עצירת HITL: המשתמש בוחר אילו מקורות לשמור
-   │  (approve / edit / reject)
-   ▼
-📝 סיכום ראשוני מבוסס על המקורות שאושרו
+User topic
+   |
+   v
+tavily_search    - the agent runs several search queries
+   |
+   v
+submit_sources   - HITL pause: the user chooses which sources to keep
+   |             (approve / edit / reject)
+   v
+Initial summary  - grounded only in the approved sources
 ```
 
-ה‑Agent עוצר על הכלי `submit_sources` בלבד. חיפושי Tavily רצים אוטומטית; רק רשימת
-המקורות הסופית מגיעה לאישור המשתמש.
+The agent pauses only on the `submit_sources` tool. Tavily searches run
+automatically; only the final list of sources is sent to the user for approval.
 
-## 🛠️ התקנה
+## Installation
 
-דרוש **Python 3.10+**. תמיד דרוש `TAVILY_API_KEY` (חיפוש — [app.tavily.com](https://app.tavily.com/),
-יש תוכנית חינם). עבור ה‑LLM יש שלוש אפשרויות: **Gemini** (חינם, מומלץ), **מודל
-מקומי** דרך Ollama (חינם), או **Claude** (בתשלום). ראו למטה.
+Requires **Python 3.10+**. `TAVILY_API_KEY` is always required (search -
+[app.tavily.com](https://app.tavily.com/), free tier available). For the LLM you
+have three options: **Gemini** (free, recommended), a **local model** via Ollama
+(free), or **Claude** (paid). See below.
 
 ```bash
-# 1. סביבה וירטואלית
+# 1. Virtual environment
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
 # macOS / Linux
 source .venv/bin/activate
 
-# 2. התקנת תלויות
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. מפתחות / הגדרות
-cp .env.example .env      # ואז ערכו את .env
+# 3. Configure keys / settings
+cp .env.example .env      # then edit .env
 ```
 
-### 💸 הרצה חינמית (מומלץ: Google Gemini)
+### Free run (recommended: Google Gemini)
 
-הדרך הכי טובה שהיא **גם חינם וגם איכותית בעברית** — מפתח Gemini מהתוכנית החינמית
-(בלי כרטיס אשראי). דרוש גם `TAVILY_API_KEY` (חינם). נבדק ורץ מקצה‑לקצה:
+The best option that is both free and high quality (including Hebrew) is a Gemini
+key from the free tier (no credit card). `TAVILY_API_KEY` is also needed (free).
+Tested end-to-end:
 
 ```bash
-# 1. מפתח חינם ב- https://aistudio.google.com/apikey  ->  Create API key
-# 2. ב-.env:
+# 1. Free key at https://aistudio.google.com/apikey  ->  Create API key
+# 2. In .env:
 #      TAVILY_API_KEY=...
 #      GOOGLE_API_KEY=...
 #      MODEL=google_genai:gemini-2.5-flash
 ```
 
-### 🖥️ הרצה חינמית חלופית (מודל מקומי, בלי שום מפתח LLM)
+### Alternative free run (local model, no LLM key at all)
 
-מריצים את ה‑LLM מקומית עם [Ollama](https://ollama.com/) — בלי ענן. דרוש רק
-`TAVILY_API_KEY`:
+Run the LLM locally with [Ollama](https://ollama.com/) - no cloud. Only
+`TAVILY_API_KEY` is required:
 
 ```bash
 # Windows: winget install Ollama.Ollama
 ollama pull qwen2.5:14b
 pip install langchain-ollama
-# ב-.env:  MODEL=ollama:qwen2.5:14b
+# In .env:  MODEL=ollama:qwen2.5:14b
 ```
 
-> הערה: מודלים מקומיים קטנים (7B–8B) מקשקשים בעברית ולא תמיד מבצעים אמין את רצף \
-> הכלים. מומלץ `qwen2.5:14b` ומעלה — או פשוט Gemini החינמי לאיכות טובה יותר.
+> Note: small local models (7B-8B) are unreliable at the multi-step tool
+> sequence (search -> submit_sources) and produce lower-quality text. Use
+> `qwen2.5:14b` or larger - or simply the free Gemini option for better quality.
 
-## ▶️ הרצה
+## Running
 
-**ממשק גרפי (Streamlit):**
+**Graphical UI (Streamlit):**
 
 ```bash
 streamlit run app.py
 ```
 
-הזינו נושא בתיבת הצ'אט → ה‑Agent יחפש → תוצג רשימת מקורות עם תיבות סימון →
-בחרו אילו לשמור ולחצו **"אשר מקורות נבחרים"** → יתקבל סיכום ראשוני.
+Enter a topic in the chat box -> the agent searches -> a list of sources with
+checkboxes is shown -> select which to keep and click "Approve selected sources"
+-> an initial summary is produced.
 
-**טרמינל (ללא UI):**
+**Terminal (no UI):**
 
 ```bash
 python cli.py
 ```
 
-## 💡 דוגמאות לשאלות / נושאים
+## Example topics
 
-- `בינה מלאכותית יוצרת (Generative AI) בחינוך`
+- `Generative AI in education`
 - `The James Webb Space Telescope latest discoveries`
-- `יתרונות וחסרונות של אנרגיה סולארית`
+- `Pros and cons of solar energy`
 - `LangChain agents vs. LangGraph`
-- `היסטוריה של שפת התכנות Python`
+- `History of the Python programming language`
 
-## 📁 מבנה הפרויקט
+## Project structure
 
-| קובץ | תיאור |
-|------|--------|
-| `agent.py` | לב הפרויקט — בניית ה‑Agent, כלי `submit_sources`, HITL, Checkpointer, ופונקציות עזר |
-| `app.py` | ממשק Streamlit (שלב ג') |
-| `cli.py` | הרצה מהטרמינל |
-| `requirements.txt` | תלויות |
-| `.env.example` | תבנית למפתחות API |
+| File | Description |
+|------|-------------|
+| `agent.py` | Core of the project - builds the agent, the `submit_sources` tool, HITL, checkpointer, and helper functions |
+| `app.py` | Streamlit UI (Stage C) |
+| `cli.py` | Terminal runner |
+| `requirements.txt` | Dependencies |
+| `.env.example` | Template for API keys / settings |
 
-## ⚙️ הגדרות (אופציונלי)
+## Configuration (optional)
 
-ניתן להגדיר ב‑`.env`:
+Set in `.env`:
 
-- `MODEL` — בוחר את המודל. ברירת המחדל בקוד היא `anthropic:claude-sonnet-4-6`,
-  אך מומלץ להגדיר במפורש אחת מהאפשרויות:
-  - `google_genai:gemini-2.5-flash` — חינם, איכות טובה בעברית (מומלץ)
-  - `ollama:qwen2.5:14b` — חינם, מקומי, בלי מפתח LLM
-  - `anthropic:claude-opus-4-8` / `anthropic:claude-sonnet-4-6` — בתשלום, איכות מרבית
-- `TAVILY_MAX_RESULTS` — מספר תוצאות לכל חיפוש (ברירת מחדל `5`).
+- `MODEL` - selects the model. The code default is `anthropic:claude-sonnet-4-6`,
+  but it is recommended to set one of these explicitly:
+  - `google_genai:gemini-2.5-flash` - free, good quality (recommended)
+  - `ollama:qwen2.5:14b` - free, local, no LLM key
+  - `anthropic:claude-opus-4-8` / `anthropic:claude-sonnet-4-6` - paid, highest quality
+- `TAVILY_MAX_RESULTS` - number of results per search (default `5`).
 
-## 🔧 איך ה‑HITL עובד (טכנית)
+## How the HITL works (technical)
 
-`HumanInTheLoopMiddleware` מוגדר עם `interrupt_on={"submit_sources": ...}`. כשה‑Agent
-קורא ל‑`submit_sources`, ה‑graph נעצר (`interrupt`) ומחזיר את רשימת המקורות
-תחת `result["__interrupt__"]`. ה‑UI מציג אותם, והבחירה מתורגמת ל‑decision:
+`HumanInTheLoopMiddleware` is configured with `interrupt_on={"submit_sources": ...}`.
+When the agent calls `submit_sources`, the graph pauses (`interrupt`) and returns
+the list of sources under `result["__interrupt__"]`. The UI displays them, and the
+user's selection is translated into a decision:
 
-- **הכל נבחר** → `approve`
-- **חלק נבחר** → `edit` (הכלי מקבל רק את המקורות שנבחרו)
-- **דחייה** → `reject`
+- **all selected** -> `approve`
+- **subset selected** -> `edit` (the tool receives only the selected sources)
+- **none selected** -> `reject`
 
-ההמשך נעשה עם `Command(resume={"decisions": [...]})`, וה‑`InMemorySaver` שומר את
-מצב השיחה כדי לאפשר את ההמשכה.
+Execution resumes with `Command(resume={"decisions": [...]})`, and the
+`InMemorySaver` checkpointer persists the conversation state to enable the resume.
