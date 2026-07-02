@@ -144,3 +144,10 @@ user's selection is translated into a decision:
 
 Execution resumes with `Command(resume={"decisions": [...]})`, and the
 `InMemorySaver` checkpointer persists the conversation state to enable the resume.
+
+
+
+## Author
+
+**Rivky Peretz**
+[GitHub](https://github.com/rivky9523) · [Email](mailto:r0548551732@gmail.com)
